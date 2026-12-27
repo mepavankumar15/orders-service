@@ -1,0 +1,186 @@
+newman
+
+Orders Service
+
+❏ Baseline (expected to pass)
+↳ TC-001 health returns ok
+  GET http://127.0.0.1:8000/health [200 OK, 140B, 30ms]
+  ✓  status is 200
+  ✓  body status ok
+
+↳ TC-002 create seller
+  POST http://127.0.0.1:8000/sellers [200 OK, 193B, 11ms]
+  ✓  status is 200
+  ✓  has id
+
+↳ TC-003 get unknown seller -> 404
+  GET http://127.0.0.1:8000/sellers/999999 [404 Not Found, 161B, 7ms]
+  ✓  status is 404
+
+↳ TC-004 create seller missing email -> 422
+  POST http://127.0.0.1:8000/sellers [422 Unprocessable Content, 249B, 2ms]
+  ✓  status is 422
+
+↳ TC-005 create product
+  POST http://127.0.0.1:8000/products [200 OK, 194B, 7ms]
+  ✓  status is 200
+  ✓  schema
+
+↳ TC-006 get unknown product -> 404
+  GET http://127.0.0.1:8000/products/999999 [404 Not Found, 162B, 4ms]
+  ✓  status is 404
+
+↳ TC-007 price of wrong type -> 422
+  POST http://127.0.0.1:8000/products [422 Unprocessable Content, 295B, 2ms]
+  ✓  status is 422
+
+↳ TC-008 search by exact name finds product
+  GET http://127.0.0.1:8000/products/search?name=Postman Widget [200 OK, 196B, 3ms]
+  ✓  status is 200
+  ✓  one match
+
+↳ TC-009 search with no match -> empty list
+  GET http://127.0.0.1:8000/products/search?name=NoSuchThing [200 OK, 126B, 3ms]
+  ✓  status is 200
+  ✓  empty
+
+↳ TC-010 page_size over limit -> 422
+  GET http://127.0.0.1:8000/products?page_size=101 [422 Unprocessable Content, 293B, 3ms]
+  ✓  status is 422
+
+↳ TC-011 page 0 -> 422
+  GET http://127.0.0.1:8000/products?page=0 [422 Unprocessable Content, 288B, 2ms]
+  ✓  status is 422
+
+↳ TC-016 place order
+  POST http://127.0.0.1:8000/orders [200 OK, 221B, 59ms]
+  ✓  status is 200
+  ✓  PLACED
+
+↳ TC-017 order decrements stock
+  GET http://127.0.0.1:8000/products/1 [200 OK, 194B, 3ms]
+  ✓  status is 200
+  ✓  stock 5 -> 3
+
+↳ TC-018 order for unknown product -> 404
+  POST http://127.0.0.1:8000/orders [404 Not Found, 162B, 3ms]
+  ✓  status is 404
+
+↳ TC-019 get order by id
+  GET http://127.0.0.1:8000/orders/1 [200 OK, 221B, 5ms]
+  ✓  status is 200
+
+↳ TC-020 get unknown order -> 404
+  GET http://127.0.0.1:8000/orders/999999 [404 Not Found, 160B, 3ms]
+  ✓  status is 404
+
+❏ Seeded defects (expected to fail)
+↳ TC-012a [BUG-001] negative price must be rejected
+  POST http://127.0.0.1:8000/products [200 OK, 183B, 5ms]
+  1. negative price rejected (400/422)
+
+↳ TC-012b [BUG-001] negative stock must be rejected
+  POST http://127.0.0.1:8000/products [200 OK, 183B, 4ms]
+  2. negative stock rejected (400/422)
+
+↳ TC-013 [BUG-002] page 1 starts at first product
+  GET http://127.0.0.1:8000/products?page=1&page_size=1 [200 OK, 185B, 3ms]
+  3. first row of page 1 is the first product
+
+↳ TC-015 [BUG-003] SQL injection in search
+  GET http://127.0.0.1:8000/products/search?name=' OR '1'='1 [200 OK, 315B, 4ms]
+  4. injection string matches nothing
+
+↳ TC-022a [BUG-004] quantity 0 must be rejected
+  POST http://127.0.0.1:8000/orders [200 OK, 221B, 56ms]
+  5. qty 0 rejected
+
+↳ TC-022b [BUG-004] negative quantity must be rejected
+  POST http://127.0.0.1:8000/orders [200 OK, 222B, 58ms]
+  6. negative qty rejected
+
+↳ TC-023 [BUG-004] cannot order more than stock
+  POST http://127.0.0.1:8000/orders [200 OK, 223B, 57ms]
+  7. oversell rejected
+
+↳ setup second product for seller 1 (shifts product ids)
+  POST http://127.0.0.1:8000/products [200 OK, 186B, 5ms]
+  ✓  status is 200
+
+↳ setup second seller
+  POST http://127.0.0.1:8000/sellers [200 OK, 190B, 5ms]
+  ✓  status is 200
+
+↳ setup product owned by seller 2
+  POST http://127.0.0.1:8000/products [200 OK, 192B, 4ms]
+  ✓  status is 200
+
+↳ setup order on seller 2's product
+  POST http://127.0.0.1:8000/orders [200 OK, 221B, 58ms]
+  ✓  status is 200
+
+↳ TC-028 [BUG-008] filter orders by seller returns that seller's orders
+  GET http://127.0.0.1:8000/orders?seller_id=2 [200 OK, 126B, 5ms]
+  8. exactly 1 order for seller 2
+
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │               28 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │               28 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                0 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │               35 │                8 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 752ms                                     │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 2.1kB (approx)                           │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 14ms [min: 2ms, max: 59ms, s.d.: 20ms] │
+└───────────────────────────────────────────────────────────────┘
+
+[31m  # [39m[31m failure        [39m[31m detail                                                                                                             [39m
+[90m    [39m[90m                [39m[90m                                                                                                                    [39m
+ 1.  AssertionError  negative price rejected (400/422)                                                                                  
+                     expected 200 to be one of [ 400, 422 ]                                                                             
+                     at assertion:0 in test-script                                                                                      
+                     inside "Seeded defects (expected to fail) / TC-012a [BUG-001] negative price must be rejected"                     
+[90m    [39m[90m                [39m[90m                                                                                                                    [39m
+ 2.  AssertionError  negative stock rejected (400/422)                                                                                  
+                     expected 200 to be one of [ 400, 422 ]                                                                             
+                     at assertion:0 in test-script                                                                                      
+                     inside "Seeded defects (expected to fail) / TC-012b [BUG-001] negative stock must be rejected"                     
+[90m    [39m[90m                [39m[90m                                                                                                                    [39m
+ 3.  AssertionError  first row of page 1 is the first product                                                                           
+                     expected 2 to deeply equal 1                                                                                       
+                     at assertion:0 in test-script                                                                                      
+                     inside "Seeded defects (expected to fail) / TC-013 [BUG-002] page 1 starts at first product"                       
+[90m    [39m[90m                [39m[90m                                                                                                                    [39m
+ 4.  AssertionError  injection string matches nothing                                                                                   
+                     expected [ { id: 1, …(4) }, …(2) ] to deeply equal []                                                              
+                     at assertion:0 in test-script                                                                                      
+                     inside "Seeded defects (expected to fail) / TC-015 [BUG-003] SQL injection in search"                              
+[90m    [39m[90m                [39m[90m                                                                                                                    [39m
+ 5.  AssertionError  qty 0 rejected                                                                                                     
+                     expected 200 to be one of [ 400, 422 ]                                                                             
+                     at assertion:0 in test-script                                                                                      
+                     inside "Seeded defects (expected to fail) / TC-022a [BUG-004] quantity 0 must be rejected"                         
+[90m    [39m[90m                [39m[90m                                                                                                                    [39m
+ 6.  AssertionError  negative qty rejected                                                                                              
+                     expected 200 to be one of [ 400, 422 ]                                                                             
+                     at assertion:0 in test-script                                                                                      
+                     inside "Seeded defects (expected to fail) / TC-022b [BUG-004] negative quantity must be rejected"                  
+[90m    [39m[90m                [39m[90m                                                                                                                    [39m
+ 7.  AssertionError  oversell rejected                                                                                                  
+                     expected 200 to be one of [ 400, 409, 422 ]                                                                        
+                     at assertion:0 in test-script                                                                                      
+                     inside "Seeded defects (expected to fail) / TC-023 [BUG-004] cannot order more than stock"                         
+[90m    [39m[90m                [39m[90m                                                                                                                    [39m
+ 8.  AssertionError  exactly 1 order for seller 2                                                                                       
+                     expected +0 to deeply equal 1                                                                                      
+                     at assertion:0 in test-script                                                                                      
+                     inside "Seeded defects (expected to fail) / TC-028 [BUG-008] filter orders by seller returns that seller's orders" 

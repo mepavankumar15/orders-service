@@ -1,0 +1,36 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: pytest (known defects are xfail, so this must be green)
+        run: python -m pytest -q
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Postman baseline folder via Newman
+        run: |
+          npm install -g newman
+          python -m uvicorn app.main:app --port 8000 --log-level warning &
+          sleep 4
+          newman run postman/orders-service.postman_collection.json \
+            --folder "Baseline (expected to pass)"
+
+      - name: SQL integrity checks (informational; demo data is intentionally bad)
+        run: |
+          PYTHONPATH=. python scripts/demo_data.py demo.db
+          python scripts/run_sql_checks.py demo.db || true
